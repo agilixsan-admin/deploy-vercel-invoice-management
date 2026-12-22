@@ -13,7 +13,6 @@ export function buildCreateUserRequestBody(formData) {
   return {
     fullName: formData.name?.trim() || '',
     email: formData.email?.trim() || '',
-    password: formData.password || '',
     role: mapRoleToEnum(formData.role),
   };
 }

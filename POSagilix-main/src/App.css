@@ -175,6 +175,13 @@ body {
   color: var(--orange-primary);
 }
 
+/* Pending invitation (user hasn't set a password yet) */
+.badge-amber {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fcd34d;
+}
+
 .badge-blue {
   background: var(--blue-light);
   color: var(--blue-primary);
