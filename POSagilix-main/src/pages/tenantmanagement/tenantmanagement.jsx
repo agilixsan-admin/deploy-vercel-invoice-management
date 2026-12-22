@@ -5,6 +5,7 @@ import { getStatusBadgeClass } from '../../lib/formatters';
 import SuccessModal from '../../components/Modal/SuccessModal';
 import DatePicker from '../../components/DatePicker/DatePicker';
 import WebhookUrlInput from '../../components/WebhookUrlInput/WebhookUrlInput';
+import { getEmailError, isValidEmail } from '../../lib/validators';
 import '../style.css';
 
 // Helper: returns true if tenant is expired more than 3 days
@@ -32,10 +33,13 @@ function AddTenantModal({ onClose, onSubmit }) {
   const [error, setError] = useState(null);
   // Step: 'form' | 'confirm'
   const [step, setStep] = useState('form');
+  const [emailTouched, setEmailTouched] = useState(false);
+  const emailError = emailTouched ? getEmailError(form.ownerEmail) : '';
 
   const handleFormNext = (e) => {
     e.preventDefault();
-    if (!form.businessName || !form.ownerEmail) return;
+    setEmailTouched(true);
+    if (!form.businessName || !isValidEmail(form.ownerEmail)) return;
     setStep('confirm');
   };
 
@@ -99,10 +103,14 @@ function AddTenantModal({ onClose, onSubmit }) {
                 type="email"
                 className="form-control"
                 placeholder="owner@example.com"
+                autoComplete="off"
                 value={form.ownerEmail}
                 onChange={(e) => setForm({ ...form, ownerEmail: e.target.value })}
+                onBlur={() => setEmailTouched(true)}
+                aria-invalid={Boolean(emailError)}
                 required
               />
+              {emailError && <div className="field-error" role="alert">{emailError}</div>}
               {/* Email spam note */}
               <div className="email-spam-note">
                 <Mail size={12} />
@@ -168,7 +176,7 @@ function AddTenantModal({ onClose, onSubmit }) {
               <button type="button" className="btn btn-secondary" onClick={onClose}>
                 Cancel
               </button>
-              <button type="submit" className="btn btn-primary">
+              <button type="submit" className="btn btn-primary" disabled={Boolean(emailError)}>
                 Next: Review
               </button>
             </div>
@@ -259,9 +267,11 @@ function EditTenantModal({ tenant, onClose, onSubmit }) {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const emailError = getEmailError(form.ownerEmail);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!isValidEmail(form.ownerEmail)) return;
     setIsSubmitting(true);
     setError(null);
     try {
@@ -314,10 +324,13 @@ function EditTenantModal({ tenant, onClose, onSubmit }) {
             <input
               type="email"
               className="form-control"
+              autoComplete="off"
               value={form.ownerEmail}
               onChange={(e) => setForm({ ...form, ownerEmail: e.target.value })}
+              aria-invalid={Boolean(emailError)}
               required
             />
+            {emailError && <div className="field-error" role="alert">{emailError}</div>}
           </div>
           <div className="select-row">
             <div className="form-group">
@@ -376,7 +389,7 @@ function EditTenantModal({ tenant, onClose, onSubmit }) {
             <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSubmitting}>
               Cancel
             </button>
-            <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+            <button type="submit" className="btn btn-primary" disabled={isSubmitting || Boolean(emailError)}>
               {isSubmitting ? 'Saving...' : 'Save Changes'}
             </button>
           </div>

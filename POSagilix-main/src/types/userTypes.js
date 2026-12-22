@@ -1,6 +1,7 @@
 /**
  * Models and request body constructors for User API endpoints
  */
+import { normalizeEmail } from '../lib/validators';
 
 function mapRoleToEnum(role) {
   if (role === 'Super Admin') return 'SUPER_ADMIN';
@@ -12,7 +13,7 @@ function mapRoleToEnum(role) {
 export function buildCreateUserRequestBody(formData) {
   return {
     fullName: formData.name?.trim() || '',
-    email: formData.email?.trim() || '',
+    email: normalizeEmail(formData.email),
     role: mapRoleToEnum(formData.role),
   };
 }

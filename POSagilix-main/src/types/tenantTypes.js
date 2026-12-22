@@ -1,3 +1,4 @@
+import { normalizeEmail } from '../lib/validators';
 
 export function buildCreateTenantRequestBody(formData) {
   const plan = formData.planType?.toUpperCase();
@@ -6,7 +7,7 @@ export function buildCreateTenantRequestBody(formData) {
   const body = {
     businessName: formData.businessName?.trim() || '',
     ownerName: formData.ownerName?.trim() || '',
-    ownerEmail: formData.ownerEmail?.trim() || '',
+    ownerEmail: normalizeEmail(formData.ownerEmail),
     planType: validPlan,
     outletCount: parseInt(formData.outlets || formData.outletCount, 10) || 1,
     expiryDate: formData.expiryDate || new Date().toISOString().split('T')[0],
@@ -38,7 +39,7 @@ export function buildUpdateTenantRequestBody(id, updates) {
     body.ownerName = updates.ownerName.trim();
   }
   if (updates.ownerEmail !== undefined && updates.ownerEmail !== null && updates.ownerEmail !== '') {
-    body.ownerEmail = updates.ownerEmail.trim();
+    body.ownerEmail = normalizeEmail(updates.ownerEmail);
   }
   if (updates.ownerPhone !== undefined && updates.ownerPhone !== null && updates.ownerPhone !== '') {
     body.ownerPhone = updates.ownerPhone.trim();

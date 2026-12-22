@@ -29,6 +29,12 @@ import { userService } from '../../services/userService';
 import { auditService } from '../../services/auditService';
 import { authService } from '../../services/authService';
 import { useRealtimeEvents } from '../../hooks/useRealtimeEvents';
+import PasswordChecklist from '../PasswordChecklist/PasswordChecklist';
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_POLICY_MESSAGE,
+  isPasswordPolicyValid,
+} from '../../lib/validators';
 import './Topbar.css';
 
 export default function Topbar({ onMenuClick, isSidebarOpen, onToggleSidebar }) {
@@ -351,8 +357,8 @@ export default function Topbar({ onMenuClick, isSidebarOpen, onToggleSidebar }) 
       setResetError('Semua field wajib diisi.');
       return;
     }
-    if (resetForm.newPassword.length < 8) {
-      setResetError('Password baru minimal 8 karakter.');
+    if (!isPasswordPolicyValid(resetForm.newPassword)) {
+      setResetError(PASSWORD_POLICY_MESSAGE);
       return;
     }
     if (resetForm.newPassword !== resetForm.confirmPassword) {
@@ -382,6 +388,14 @@ export default function Topbar({ onMenuClick, isSidebarOpen, onToggleSidebar }) 
       setIsResetting(false);
     }
   };
+
+  const resetConfirmMismatch =
+    resetForm.confirmPassword.length > 0 && resetForm.newPassword !== resetForm.confirmPassword;
+  const canSubmitReset =
+    resetForm.currentPassword.length > 0 &&
+    isPasswordPolicyValid(resetForm.newPassword) &&
+    resetForm.confirmPassword.length > 0 &&
+    !resetConfirmMismatch;
 
   const openResetModal = () => {
     setIsProfileOpen(false);
@@ -763,6 +777,7 @@ export default function Topbar({ onMenuClick, isSidebarOpen, onToggleSidebar }) 
                       type={showCurrentPw ? 'text' : 'password'}
                       className="form-control"
                       placeholder="Password lama"
+                      autoComplete="current-password"
                       value={resetForm.currentPassword}
                       onChange={(e) => setResetForm({ ...resetForm, currentPassword: e.target.value })}
                       disabled={isResetting}
@@ -779,7 +794,9 @@ export default function Topbar({ onMenuClick, isSidebarOpen, onToggleSidebar }) 
                     <input
                       type={showNewPw ? 'text' : 'password'}
                       className="form-control"
-                      placeholder="Min. 8 karakter"
+                      placeholder="Huruf, angka, dan simbol"
+                      autoComplete="new-password"
+                      maxLength={PASSWORD_MAX_LENGTH}
                       value={resetForm.newPassword}
                       onChange={(e) => setResetForm({ ...resetForm, newPassword: e.target.value })}
                       disabled={isResetting}
@@ -788,6 +805,7 @@ export default function Topbar({ onMenuClick, isSidebarOpen, onToggleSidebar }) 
                       {showNewPw ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
                   </div>
+                  <PasswordChecklist password={resetForm.newPassword} />
                 </div>
 
                 <div className="form-group">
@@ -797,6 +815,8 @@ export default function Topbar({ onMenuClick, isSidebarOpen, onToggleSidebar }) 
                       type={showConfirmPw ? 'text' : 'password'}
                       className="form-control"
                       placeholder="Ulangi password baru"
+                      autoComplete="new-password"
+                      maxLength={PASSWORD_MAX_LENGTH}
                       value={resetForm.confirmPassword}
                       onChange={(e) => setResetForm({ ...resetForm, confirmPassword: e.target.value })}
                       disabled={isResetting}
@@ -805,13 +825,16 @@ export default function Topbar({ onMenuClick, isSidebarOpen, onToggleSidebar }) 
                       {showConfirmPw ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
                   </div>
+                  {resetConfirmMismatch && (
+                    <div className="field-error">Password baru dan konfirmasi tidak cocok.</div>
+                  )}
                 </div>
 
                 <div className="modal-footer" style={{ borderTop: 'none', paddingTop: '8px' }}>
                   <button className="btn btn-secondary" onClick={() => setShowResetModal(false)} disabled={isResetting}>
                     Batal
                   </button>
-                  <button className="btn btn-primary" onClick={handleResetPassword} disabled={isResetting}>
+                  <button className="btn btn-primary" onClick={handleResetPassword} disabled={isResetting || !canSubmitReset}>
                     {isResetting ? 'Memproses...' : 'Simpan Password'}
                   </button>
                 </div>
