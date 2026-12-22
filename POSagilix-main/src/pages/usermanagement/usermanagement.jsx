@@ -3,6 +3,7 @@ import { Plus, Pencil, Trash2, ChevronLeft, ChevronRight, X, Mail, Send } from '
 import { useUsers } from '../../hooks/useUsers';
 import { getStatusBadgeClass } from '../../lib/formatters';
 import SuccessModal from '../../components/Modal/SuccessModal';
+import { getEmailError, isValidEmail } from '../../lib/validators';
 import '../style.css';
 
 const getErrorMessage = (err, fallback) => {
@@ -26,10 +27,13 @@ function AddUserModal({ onClose, onSubmit }) {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const [emailTouched, setEmailTouched] = useState(false);
+  const emailError = emailTouched ? getEmailError(form.email) : '';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.name || !form.email) return;
+    setEmailTouched(true);
+    if (!form.name || !isValidEmail(form.email)) return;
     setIsSubmitting(true);
     setError(null);
     try {
@@ -73,11 +77,14 @@ function AddUserModal({ onClose, onSubmit }) {
               type="email"
               className="form-control"
               placeholder="user@example.com"
-              autoComplete="new-password"
+              autoComplete="off"
               value={form.email}
               onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
+              onBlur={() => setEmailTouched(true)}
+              aria-invalid={Boolean(emailError)}
               required
             />
+            {emailError && <div className="field-error" role="alert">{emailError}</div>}
             <div className="email-spam-note">
               <Mail size={12} />
               <span>Link untuk mengatur password akan dikirim ke email user. Ingatkan untuk cek folder <strong>Spam / Junk</strong>.</span>
@@ -117,7 +124,7 @@ function AddUserModal({ onClose, onSubmit }) {
             <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSubmitting}>
               Cancel
             </button>
-            <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+            <button type="submit" className="btn btn-primary" disabled={isSubmitting || Boolean(emailError)}>
               {isSubmitting ? 'Creating...' : 'Create User'}
             </button>
           </div>

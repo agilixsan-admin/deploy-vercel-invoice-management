@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Mail, Lock, ArrowRight, Loader2, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import apiClient from '../../lib/apiClient';
+import { getEmailError, isValidEmail, normalizeEmail } from '../../lib/validators';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -9,22 +10,26 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [emailTouched, setEmailTouched] = useState(false);
   const navigate = useNavigate();
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    setEmailTouched(true);
+    if (!isValidEmail(email)) return;
+    const normalizedEmail = normalizeEmail(email);
     setIsLoading(true);
     setErrorMessage('');
     try {
-      const response = await apiClient.post('/auth/login', { email, password });
+      const response = await apiClient.post('/auth/login', { email: normalizedEmail, password });
       
       if (response.data && response.data.accessToken) {
         localStorage.setItem('access_token', response.data.accessToken);
         
         // Store user info if provided, else create a mock user based on email (for Mock API)
         const userObj = response.data.user || {
-          fullName: email.split('@')[0],
-          email: email,
+          fullName: normalizedEmail.split('@')[0],
+          email: normalizedEmail,
           role: 'SUPER_ADMIN'
         };
         localStorage.setItem('user_info', JSON.stringify(userObj));
@@ -35,8 +40,8 @@ const Login = () => {
         localStorage.setItem('access_token', response.data.data.accessToken);
         
         const userObj = response.data.data.user || {
-          fullName: email.split('@')[0],
-          email: email,
+          fullName: normalizedEmail.split('@')[0],
+          email: normalizedEmail,
           role: 'SUPER_ADMIN'
         };
         localStorage.setItem('user_info', JSON.stringify(userObj));
@@ -67,6 +72,8 @@ const Login = () => {
     }
   };
 
+  const emailError = emailTouched ? getEmailError(email) : '';
+
   return (
     <div className="login-container">
       <div className="login-background">
@@ -83,22 +90,26 @@ const Login = () => {
           <p className="login-subtitle">Welcome back! Please enter your details.</p>
         </div>
 
-        <form onSubmit={handleLogin} className="login-form">
+        <form onSubmit={handleLogin} className="login-form" noValidate>
           <div className="login-input-group">
             <label>Email</label>
             <div className="login-input-wrapper">
               <Mail className="login-input-icon" />
               <input 
-                type="email" 
+                type="email"
                 placeholder="Enter your email"
+                autoComplete="email"
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
                   if (errorMessage) setErrorMessage('');
                 }}
+                onBlur={() => setEmailTouched(true)}
+                aria-invalid={Boolean(emailError)}
                 required
               />
             </div>
+            {emailError && <div className="field-error" role="alert">{emailError}</div>}
           </div>
 
           <div className="login-input-group">
@@ -113,6 +124,7 @@ const Login = () => {
                   setPassword(e.target.value);
                   if (errorMessage) setErrorMessage('');
                 }}
+                autoComplete="current-password"
                 style={{ paddingRight: '44px' }}
                 required
               />
@@ -135,7 +147,11 @@ const Login = () => {
             <a href="#" className="login-forgot">Forgot password?</a>
           </div>
 
-          <button type="submit" className="login-button" disabled={isLoading}>
+          <button
+            type="submit"
+            className="login-button"
+            disabled={isLoading || !email.trim() || !password || (emailTouched && !isValidEmail(email))}
+          >
             {isLoading ? (
               <>
                 <Loader2 className="login-button-icon animate-spin" />
