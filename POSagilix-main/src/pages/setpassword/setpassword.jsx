@@ -12,10 +12,14 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { authService } from '../../services/authService';
+import PasswordChecklist from '../../components/PasswordChecklist/PasswordChecklist';
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_POLICY_MESSAGE,
+  isPasswordPolicyValid,
+} from '../../lib/validators';
 import '../style.css';
 
-const PASSWORD_MIN = 8;
-const PASSWORD_MAX = 128;
 const INVALID_LINK_MESSAGE =
   'Link tidak valid atau sudah kedaluwarsa. Minta admin mengirim ulang undangan.';
 
@@ -96,12 +100,8 @@ const SetPassword = () => {
     e.preventDefault();
     setErrorMessage('');
 
-    if (password.length < PASSWORD_MIN) {
-      setErrorMessage(`Password minimal ${PASSWORD_MIN} karakter.`);
-      return;
-    }
-    if (password.length > PASSWORD_MAX) {
-      setErrorMessage(`Password maksimal ${PASSWORD_MAX} karakter.`);
+    if (!isPasswordPolicyValid(password)) {
+      setErrorMessage(PASSWORD_POLICY_MESSAGE);
       return;
     }
     if (password !== confirmPassword) {
@@ -125,6 +125,10 @@ const SetPassword = () => {
       setIsSubmitting(false);
     }
   };
+
+  const passwordValid = isPasswordPolicyValid(password);
+  const confirmMismatch = confirmPassword.length > 0 && password !== confirmPassword;
+  const canSubmit = passwordValid && confirmPassword.length > 0 && !confirmMismatch;
 
   const renderBody = () => {
     if (status === 'loading') {
@@ -213,10 +217,11 @@ const SetPassword = () => {
             <Lock className="login-input-icon" />
             <input
               type={showPassword ? 'text' : 'password'}
-              placeholder={`Minimal ${PASSWORD_MIN} karakter`}
+              placeholder="Huruf, angka, dan simbol"
+              aria-describedby="set-password-rules"
               autoComplete="new-password"
               value={password}
-              maxLength={PASSWORD_MAX}
+              maxLength={PASSWORD_MAX_LENGTH}
               onChange={(e) => {
                 setPassword(e.target.value);
                 clearError();
@@ -235,6 +240,9 @@ const SetPassword = () => {
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
+          <div id="set-password-rules">
+            <PasswordChecklist password={password} variant="dark" />
+          </div>
         </div>
 
         <div className="login-input-group">
@@ -246,7 +254,7 @@ const SetPassword = () => {
               placeholder="Ulangi password"
               autoComplete="new-password"
               value={confirmPassword}
-              maxLength={PASSWORD_MAX}
+              maxLength={PASSWORD_MAX_LENGTH}
               onChange={(e) => {
                 setConfirmPassword(e.target.value);
                 clearError();
@@ -264,9 +272,14 @@ const SetPassword = () => {
               {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
+          {confirmMismatch && (
+            <div className="field-error" role="alert">
+              Password dan konfirmasi password tidak cocok.
+            </div>
+          )}
         </div>
 
-        <button type="submit" className="login-button" disabled={isSubmitting}>
+        <button type="submit" className="login-button" disabled={isSubmitting || !canSubmit}>
           {isSubmitting ? (
             <>
               <Loader2 className="login-button-icon animate-spin" />
