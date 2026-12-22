@@ -4,6 +4,7 @@ import { useTenants } from '../../hooks/useTenants';
 import { getStatusBadgeClass } from '../../lib/formatters';
 import SuccessModal from '../../components/Modal/SuccessModal';
 import DatePicker from '../../components/DatePicker/DatePicker';
+import WebhookUrlInput from '../../components/WebhookUrlInput/WebhookUrlInput';
 import '../style.css';
 
 // Helper: returns true if tenant is expired more than 3 days
@@ -146,12 +147,9 @@ function AddTenantModal({ onClose, onSubmit }) {
             </div>
             <div className="form-group">
               <label className="form-label">Webhook URL</label>
-              <input
-                type="url"
-                className="form-control"
-                placeholder="https://example.com/webhook"
+              <WebhookUrlInput
                 value={form.erpWebhookUrl}
-                onChange={(e) => setForm({ ...form, erpWebhookUrl: e.target.value })}
+                onChange={(url) => setForm((f) => ({ ...f, erpWebhookUrl: url }))}
                 required
               />
             </div>
@@ -211,6 +209,10 @@ function AddTenantModal({ onClose, onSubmit }) {
                 <div className="confirm-detail-row">
                   <span className="confirm-detail-label">Expiry Date</span>
                   <span className="confirm-detail-value">{form.expiryDate || '-'}</span>
+                </div>
+                <div className="confirm-detail-row">
+                  <span className="confirm-detail-label">Webhook URL</span>
+                  <span className="confirm-detail-value" style={{ wordBreak: 'break-all' }}>{form.erpWebhookUrl || '-'}</span>
                 </div>
               </div>
               <div className="email-spam-note" style={{ marginTop: '12px' }}>
@@ -353,12 +355,9 @@ function EditTenantModal({ tenant, onClose, onSubmit }) {
           </div>
           <div className="form-group">
             <label className="form-label">Webhook URL</label>
-            <input
-              type="url"
-              className="form-control"
-              placeholder="https://example.com/webhook"
+            <WebhookUrlInput
               value={form.erpWebhookUrl}
-              onChange={(e) => setForm({ ...form, erpWebhookUrl: e.target.value })}
+              onChange={(url) => setForm((f) => ({ ...f, erpWebhookUrl: url }))}
               required
             />
           </div>
