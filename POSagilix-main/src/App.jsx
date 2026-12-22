@@ -7,6 +7,7 @@ import InvoiceBilling from './pages/invoicebilling/invoicebilling';
 import AuditTrail from './pages/audittrail/audittrail';
 import InvoiceDetail from './pages/invoicedetail/invoicedetail';
 import Login from './pages/login/login';
+import SetPassword from './pages/setpassword/setpassword';
 import './App.css';
 
 const parseJwt = (token) => {
@@ -41,6 +42,8 @@ function App() {
     <Router>
       <Routes>
         <Route path="/login" element={<Login />} />
+        {/* Public: invited users set their first password via emailed link */}
+        <Route path="/set-password" element={<SetPassword />} />
         <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<Dashboard />} />

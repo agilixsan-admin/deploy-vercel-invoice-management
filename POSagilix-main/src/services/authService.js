@@ -17,6 +17,25 @@ export const authService = {
     return response.data;
   },
 
+  /** Public: validate an invitation token. Returns { fullName, email, expiresAt }. */
+  async verifyInvitation(token) {
+    const response = await apiClient.get('/auth/invitation', {
+      params: { token },
+      skipAuth: true,
+    });
+    return response.data?.data ?? response.data;
+  },
+
+  /** Public: set the initial password using an invitation token. */
+  async setPassword(token, password) {
+    const response = await apiClient.post(
+      '/auth/set-password',
+      { token, password },
+      { skipAuth: true },
+    );
+    return response.data;
+  },
+
   async logout(refreshToken) {
     try {
       if (refreshToken) {
