@@ -32,6 +32,11 @@ export const tenantService = {
     return response.data;
   },
 
+  async resendPosSetup(id) {
+    const response = await apiClient.post(`/tenants/${id}/resend-pos-setup`);
+    return response.data?.data ?? response.data;
+  },
+
   async deleteTenant(id) {
     const response = await apiClient.delete(`/tenants/${id}`);
     return response.data;
