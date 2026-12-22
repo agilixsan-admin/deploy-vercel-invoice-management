@@ -48,8 +48,6 @@ export const realtimeService = {
         throw new Error(`SSE connection failed: ${response.status}`);
       }
 
-      console.log('[SSE] Connected to Agilix Realtime Events stream');
-
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
@@ -104,7 +102,6 @@ export const realtimeService = {
     if (abortController) {
       abortController.abort();
       abortController = null;
-      console.log('[SSE] Disconnected from stream');
     }
   },
 

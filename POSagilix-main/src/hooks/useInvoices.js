@@ -90,7 +90,6 @@ export function useInvoices(invoiceId = null) {
       (eventObj.event.startsWith('invoice.') ||
         eventObj.event.startsWith('payment.'))
     ) {
-      console.log('[Realtime] Invoice event received in useInvoices:', eventObj.event);
       clearInvoicesCache();
       clearDashboardCache();
       loadInvoices();
