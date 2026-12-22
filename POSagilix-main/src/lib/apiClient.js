@@ -21,6 +21,12 @@ const isTokenExpired = (token) => {
 // Add a request interceptor to attach the auth token and check expiration
 apiClient.interceptors.request.use(
   (config) => {
+    // Public endpoints (e.g. invitation / set-password) opt out of auth handling
+    // so a stale token in localStorage can't block them or force a redirect.
+    if (config.skipAuth) {
+      return config;
+    }
+
     const token = localStorage.getItem('access_token');
     if (token) {
       if (isTokenExpired(token)) {
@@ -42,7 +48,7 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
+    if (error.response && error.response.status === 401 && !error.config?.skipAuth) {
       // Clear token and maybe redirect to login if not already there
       localStorage.removeItem('access_token');
       localStorage.removeItem('user_info');

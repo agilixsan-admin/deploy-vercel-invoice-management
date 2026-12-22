@@ -14,12 +14,17 @@ export const userService = {
 
   async createUser(payload) {
     const response = await apiClient.post('/users', payload);
-    return response.data;
+    return response.data?.data ?? response.data;
   },
 
   async updateUser(id, payload) {
     const response = await apiClient.patch(`/users/${id}`, payload);
     return response.data;
+  },
+
+  async resendInvitation(id) {
+    const response = await apiClient.post(`/users/${id}/resend-invitation`);
+    return response.data?.data ?? response.data;
   },
 
   async deleteUser(id) {

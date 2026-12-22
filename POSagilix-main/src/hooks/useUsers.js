@@ -122,6 +122,11 @@ export function useUsers() {
     await loadUsers();
   };
 
+  const handleResendInvitation = async (id) => {
+    const result = await userService.resendInvitation(id);
+    return result;
+  };
+
   const handleDeleteUser = async (id) => {
     await userService.deleteUser(id);
     setDeletingUserId(null);
@@ -160,6 +165,7 @@ export function useUsers() {
     handleAddUser,
     handleEditUser,
     handleDeleteUser,
+    handleResendInvitation,
     reloadUsers: loadUsers,
   };
 }

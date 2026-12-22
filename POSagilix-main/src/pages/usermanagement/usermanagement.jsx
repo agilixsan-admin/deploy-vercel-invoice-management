@@ -1,29 +1,41 @@
 import { useState } from 'react';
-import { Plus, Pencil, Trash2, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, ChevronLeft, ChevronRight, X, Mail, Send } from 'lucide-react';
 import { useUsers } from '../../hooks/useUsers';
 import { getStatusBadgeClass } from '../../lib/formatters';
 import SuccessModal from '../../components/Modal/SuccessModal';
 import '../style.css';
+
+const getErrorMessage = (err, fallback) => {
+  const msg = err?.response?.data?.message;
+  if (Array.isArray(msg) && msg.length > 0) return msg.join(', ');
+  if (typeof msg === 'string' && msg) return msg;
+  return fallback;
+};
+
+// A user is "pending" while they haven't set a password from the invitation email yet
+const isPendingInvitation = (user) => user.isActive && !user.passwordSetAt;
 
 // Add User Modal
 function AddUserModal({ onClose, onSubmit }) {
   const [form, setForm] = useState({
     name: '',
     email: '',
-    password: '',
     role: '',
     status: 'Active',
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState(null);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.name || !form.email) return;
     setIsSubmitting(true);
+    setError(null);
     try {
       await onSubmit(form);
     } catch (err) {
+      setError(getErrorMessage(err, 'Failed to create user. Please try again.'));
       setIsSubmitting(false);
     }
   };
@@ -66,21 +78,10 @@ function AddUserModal({ onClose, onSubmit }) {
               onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
               required
             />
-          </div>
-          <div className="form-group">
-            <label className="form-label">
-              Password <span className="required">*</span>
-            </label>
-            <input
-              type="password"
-              className="form-control"
-              placeholder="Min. 8 characters"
-              autoComplete="new-password"
-              value={form.password}
-              onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
-              required
-              minLength={8}
-            />
+            <div className="email-spam-note">
+              <Mail size={12} />
+              <span>Link untuk mengatur password akan dikirim ke email user. Ingatkan untuk cek folder <strong>Spam / Junk</strong>.</span>
+            </div>
           </div>
           <div className="select-row">
             <div className="form-group">
@@ -111,6 +112,7 @@ function AddUserModal({ onClose, onSubmit }) {
               </select>
             </div>
           </div>
+          {error && <div className="modal-error-alert">{error}</div>}
           <div className="modal-footer">
             <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSubmitting}>
               Cancel
@@ -246,9 +248,29 @@ function UserManagement() {
     handleAddUser,
     handleEditUser,
     handleDeleteUser,
+    handleResendInvitation,
   } = useUsers();
 
   const [isDeleting, setIsDeleting] = useState(false);
+  const [resendingUserId, setResendingUserId] = useState(null);
+  const [resendFeedback, setResendFeedback] = useState(null);
+
+  const onResendInvitation = async (user) => {
+    if (resendingUserId) return;
+    setResendingUserId(user.id);
+    try {
+      await handleResendInvitation(user.id);
+      setResendFeedback({ type: 'success', user });
+    } catch (err) {
+      setResendFeedback({
+        type: 'error',
+        user,
+        message: getErrorMessage(err, 'Gagal mengirim ulang undangan. Silakan coba lagi.'),
+      });
+    } finally {
+      setResendingUserId(null);
+    }
+  };
 
   const onDeleteConfirm = async () => {
     setIsDeleting(true);
@@ -321,16 +343,38 @@ function UserManagement() {
                       <span className="role-badge">{user.role}</span>
                     </td>
                     <td>
-                      <span className={`badge ${getStatusBadgeClass(user.isActive ? 'Active' : 'Inactive')}`}>
-                        <span className="badge-dot" />
-                        {user.isActive ? 'Active' : 'Inactive'}
-                      </span>
+                      {isPendingInvitation(user) ? (
+                        <span
+                          className="badge badge-amber"
+                          title="Menunggu user mengatur password dari email undangan"
+                        >
+                          <span className="badge-dot" />
+                          Pending
+                        </span>
+                      ) : (
+                        <span className={`badge ${getStatusBadgeClass(user.isActive ? 'Active' : 'Inactive')}`}>
+                          <span className="badge-dot" />
+                          {user.isActive ? 'Active' : 'Inactive'}
+                        </span>
+                      )}
                     </td>
                     <td>
                       <span className="last-login-text">{user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString() : 'Never'}</span>
                     </td>
                     <td>
                       <div className="action-buttons text-right">
+                        {isPendingInvitation(user) && (
+                          <button
+                            className="action-btn"
+                            title="Kirim ulang undangan"
+                            aria-label="Kirim ulang undangan"
+                            onClick={() => onResendInvitation(user)}
+                            disabled={resendingUserId === user.id}
+                            style={resendingUserId === user.id ? { opacity: 0.5, cursor: 'wait' } : undefined}
+                          >
+                            <Send size={14} />
+                          </button>
+                        )}
                         <button
                           className="action-btn"
                           title="Edit User"
@@ -437,13 +481,50 @@ function UserManagement() {
         title="User Created Successfully"
         message={
           <>
-            User <strong>{successModalData?.fullName || successModalData?.name}</strong> has been created and added to the system.
+            User <strong>{successModalData?.fullName || successModalData?.name}</strong> has been created.
+            A link to set their password has been sent to <strong>{successModalData?.email}</strong>.
           </>
         }
         primaryButtonText="Close"
         onPrimaryClick={() => setSuccessModalData(null)}
         secondaryButtonText={null}
       />
+
+      {/* Resend Invitation Feedback */}
+      <SuccessModal
+        isOpen={resendFeedback?.type === 'success'}
+        onClose={() => setResendFeedback(null)}
+        title="Undangan Terkirim"
+        message={
+          <>
+            Link untuk mengatur password telah dikirim ulang ke <strong>{resendFeedback?.user?.email}</strong>.
+            Ingatkan user untuk cek folder Spam / Junk.
+          </>
+        }
+        primaryButtonText="Close"
+        onPrimaryClick={() => setResendFeedback(null)}
+        secondaryButtonText={null}
+      />
+      {resendFeedback?.type === 'error' && (
+        <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && setResendFeedback(null)}>
+          <div className="modal modal-sm">
+            <div className="modal-header">
+              <h2 className="modal-title">Gagal Mengirim Undangan</h2>
+              <button className="modal-close" onClick={() => setResendFeedback(null)} type="button">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="modal-body" style={{ padding: '16px 0' }}>
+              <div className="modal-error-alert">{resendFeedback.message}</div>
+            </div>
+            <div className="modal-footer" style={{ borderTop: 'none', paddingTop: 0 }}>
+              <button className="btn btn-secondary" onClick={() => setResendFeedback(null)}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
