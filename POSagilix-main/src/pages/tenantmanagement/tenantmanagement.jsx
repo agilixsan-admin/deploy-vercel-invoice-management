@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Plus, Pencil, Lock, ChevronLeft, ChevronRight, X, Unlock, AlertTriangle, Mail } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Plus, Pencil, Lock, ChevronLeft, ChevronRight, X, Unlock, AlertTriangle, Mail, KeyRound, CheckCircle } from 'lucide-react';
 import { useTenants } from '../../hooks/useTenants';
 import { getStatusBadgeClass } from '../../lib/formatters';
 import SuccessModal from '../../components/Modal/SuccessModal';
@@ -15,6 +15,35 @@ const isExpiredMoreThan3Days = (expiryDate) => {
   const now = new Date();
   const diffDays = (now - expiry) / (1000 * 60 * 60 * 24);
   return diffDays > 3;
+};
+
+const getErrorMessage = (err, fallback) => {
+  const msg = err?.response?.data?.message;
+  if (Array.isArray(msg) && msg.length > 0) return msg.join(', ');
+  if (typeof msg === 'string' && msg) return msg;
+  return fallback;
+};
+
+// Contoh: "25 Desember 2026 pukul 14.30 WIB"
+const formatJakartaDateTime = (value) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const datePart = date.toLocaleDateString('id-ID', {
+    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta',
+  });
+  const timePart = date.toLocaleTimeString('id-ID', {
+    hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta',
+  });
+  return `${datePart} pukul ${timePart} WIB`;
+};
+
+// Kirim ulang link setup Saji hanya untuk SUPER_ADMIN (sesuai guard backend)
+const isSuperAdmin = () => {
+  try {
+    return JSON.parse(localStorage.getItem('user_info') || 'null')?.role === 'SUPER_ADMIN';
+  } catch {
+    return false;
+  }
 };
 
 // Add Tenant Modal Component
@@ -427,7 +456,41 @@ function TenantManagement() {
     handleEditTenant,
     handleToggleLock,
     handleDeleteTenant,
+    handleResendPosSetup,
   } = useTenants();
+
+  const canResendPosSetup = isSuperAdmin();
+  const [resendingTenant, setResendingTenant] = useState(null);
+  const [isResending, setIsResending] = useState(false);
+  const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
+
+  const showToast = (type, message) => {
+    clearTimeout(toastTimerRef.current);
+    setToast({ type, message });
+    toastTimerRef.current = setTimeout(() => setToast(null), type === 'error' ? 6000 : 5000);
+  };
+
+  useEffect(() => () => clearTimeout(toastTimerRef.current), []);
+
+  const onResendPosSetupConfirm = async () => {
+    if (!resendingTenant || isResending) return;
+    const tenant = resendingTenant;
+    setIsResending(true);
+    try {
+      const result = await handleResendPosSetup(tenant.id);
+      const expiry = result?.expiresAt ? formatJakartaDateTime(result.expiresAt) : null;
+      showToast(
+        'success',
+        `Link setup Saji dikirim ke ${tenant.ownerEmail}.${expiry ? ` Berlaku sampai ${expiry}.` : ''}`,
+      );
+    } catch (err) {
+      showToast('error', getErrorMessage(err, 'Gagal mengirim ulang link setup Saji. Silakan coba lagi.'));
+    } finally {
+      setIsResending(false);
+      setResendingTenant(null);
+    }
+  };
 
   const [isDeleting, setIsDeleting] = useState(false);
   const [lockingTenant, setLockingTenant] = useState(null);
@@ -464,6 +527,17 @@ function TenantManagement() {
 
   return (
     <div className="tenant-management">
+      {/* Toast Notification */}
+      {toast && (
+        <div
+          className={`toast-notification${toast.type === 'error' ? ' toast-error' : ''}`}
+          role={toast.type === 'error' ? 'alert' : 'status'}
+        >
+          {toast.type === 'error' ? <AlertTriangle size={16} /> : <CheckCircle size={16} />}
+          <span>{toast.message}</span>
+        </div>
+      )}
+
       {/* Header */}
       <div className="page-header">
         <div>
@@ -546,6 +620,17 @@ function TenantManagement() {
                     </td>
                     <td>
                       <div className="action-buttons text-right">
+                        {canResendPosSetup && tenant.status !== 'LOCKED' && (
+                          <button
+                            className="action-btn"
+                            title="Kirim ulang link setup Saji"
+                            aria-label="Kirim ulang link setup Saji"
+                            onClick={() => setResendingTenant(tenant)}
+                            disabled={isResending && resendingTenant?.id === tenant.id}
+                          >
+                            <KeyRound size={14} />
+                          </button>
+                        )}
                         <button
                           className="action-btn"
                           title="Lock / Unlock Account"
@@ -645,6 +730,38 @@ function TenantManagement() {
               </button>
               <button className="btn btn-danger" onClick={onDeleteConfirm} disabled={isDeleting}>
                 {isDeleting ? 'Deleting...' : 'Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Resend Saji Setup Link Confirmation Modal */}
+      {resendingTenant && (
+        <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && !isResending && setResendingTenant(null)}>
+          <div className="modal modal-sm">
+            <div className="modal-header">
+              <h2 className="modal-title">Kirim ulang link setup Saji</h2>
+              {!isResending && (
+                <button className="modal-close" onClick={() => setResendingTenant(null)} type="button">
+                  <X size={18} />
+                </button>
+              )}
+            </div>
+            <div className="modal-body" style={{ padding: '24px 0', textAlign: 'center' }}>
+              <p>
+                Kirim link baru untuk mengatur password Saji ke <strong>{resendingTenant.ownerEmail}</strong>?
+              </p>
+              <p style={{ fontSize: '13px', color: '#64748b', marginTop: '8px' }}>
+                Link yang dikirim sebelumnya untuk {resendingTenant.businessName} tidak akan berlaku lagi.
+              </p>
+            </div>
+            <div className="modal-footer" style={{ borderTop: 'none', paddingTop: 0 }}>
+              <button className="btn btn-secondary" onClick={() => setResendingTenant(null)} disabled={isResending}>
+                Batal
+              </button>
+              <button className="btn btn-primary" onClick={onResendPosSetupConfirm} disabled={isResending}>
+                {isResending ? 'Mengirim...' : 'Kirim Link'}
               </button>
             </div>
           </div>

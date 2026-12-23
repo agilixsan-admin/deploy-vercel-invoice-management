@@ -69,7 +69,6 @@ export function useDashboard() {
         eventObj.event.startsWith('invoice.') ||
         eventObj.event.startsWith('payment.'))
     ) {
-      console.log('[Realtime] Event received in useDashboard:', eventObj.event);
       clearDashboardCache();
       fetchDashboard();
     }

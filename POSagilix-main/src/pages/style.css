@@ -1503,3 +1503,34 @@
   text-align: right;
   word-break: break-all;
 }
+
+/* Toast notification (fixed, top-right) */
+.toast-notification {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 2000;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 420px;
+  padding: 12px 16px;
+  background-color: var(--green-light);
+  color: var(--green-primary);
+  border: 1px solid var(--green-primary);
+  border-radius: var(--border-radius);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.toast-notification svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.toast-notification.toast-error {
+  background-color: var(--red-light);
+  color: var(--red-primary);
+  border-color: var(--red-primary);
+}

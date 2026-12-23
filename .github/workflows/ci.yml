@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, dev-mubarok]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-console-fe:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: POSagilix-main
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: POSagilix-main/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run build

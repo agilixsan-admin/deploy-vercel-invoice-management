@@ -156,6 +156,8 @@ export function useTenants() {
     await loadTenants();
   };
 
+  const handleResendPosSetup = async (id) => tenantService.resendPosSetup(id);
+
   const handleDeleteTenant = async (id) => {
     await tenantService.deleteTenant(id);
     setDeletingTenantId(null);
@@ -197,6 +199,7 @@ export function useTenants() {
     handleEditTenant,
     handleToggleLock,
     handleDeleteTenant,
+    handleResendPosSetup,
     reloadTenants: loadTenants,
   };
 }
